@@ -11,7 +11,7 @@ pub struct Task {
     pub title: String,
     pub description: String,
     pub due_at: Option<String>,
-    pub status: String,
+    pub status: bool,
     pub created_at: String,
 }
 

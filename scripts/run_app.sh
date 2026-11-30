@@ -23,22 +23,23 @@ echo ">> workspace : $ROOT_DIR"
 echo ">> logs      : $LOG_FILE"
 echo ">> database  : $DATABASE_URL"
 
-cd "$ROOT_DIR"
-
 cleanup() {
-  if [[ -n "${VITE_PID:-}" ]] && kill -0 "$VITE_PID" >/dev/null 2>&1; then
-    kill "$VITE_PID" >/dev/null 2>&1 || true
+  if [[ -n "${TAURI_PID:-}" ]] && kill -0 "$TAURI_PID" >/dev/null 2>&1; then
+    kill "$TAURI_PID" >/dev/null 2>&1 || true
   fi
 }
 trap cleanup EXIT INT TERM
 
-if command -v cargo-tauri >/dev/null 2>&1 || cargo tauri --version >/dev/null 2>&1; then
+cd "$ROOT_DIR/view/desktop"
+
+if cargo tauri --version >/dev/null 2>&1; then
   echo ">> starting Tauri dev (cargo tauri dev)"
-  cargo tauri dev --config "$ROOT_DIR/view/desktop/tauri.conf.json" 2>&1 | tee "$LOG_FILE"
-  exit ${PIPESTATUS[0]}
+  cargo tauri dev 2>&1 | tee "$LOG_FILE"
+  exit "${PIPESTATUS[0]}"
 fi
 
 echo ">> cargo-tauri not found; starting Vite and cargo run separately" >&2
+
 if command -v npm >/dev/null 2>&1; then
   npm --prefix "$ROOT_DIR/view/web" run dev 2>&1 | tee "$LOG_DIR/vite-$STAMP.log" &
   VITE_PID=$!
@@ -47,5 +48,5 @@ else
   exit 1
 fi
 
-cargo run --manifest-path "$ROOT_DIR/view/desktop/Cargo.toml" 2>&1 | tee "$LOG_FILE"
-exit ${PIPESTATUS[0]}
+cargo run 2>&1 | tee "$LOG_FILE"
+exit "${PIPESTATUS[0]}"

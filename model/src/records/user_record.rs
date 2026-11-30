@@ -1,3 +1,5 @@
+use std::ptr::eq;
+
 use serde::{Deserialize, Serialize};
 
 use super::task_record::Task;
@@ -19,13 +21,20 @@ impl User {
     // HINT: build a new active user with an empty task list.
     /// Creates a new active user with an empty task list.
     pub fn new(id: String, username: String, password: String) -> Self {
-        todo!("set status = true and tasks = Vec::new()")
+        User {
+            id,
+            username,
+            password,
+            status: false,
+            tasks: Vec::new()
+        }
     }
 
     // HINT: filter self.tasks with Iterator::filter.
     /// Returns tasks that are not completed.
     pub fn active_tasks(&self) -> Vec<&Task> {
-        todo!("return tasks whose status is not STATUS_COMPLETED")
+        let mut activeTasks = self.tasks.into_iter().filter(|x| !assert_eq!(x));
+        
     }
 
     // HINT: the mirror of active_tasks().

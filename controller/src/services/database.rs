@@ -1,32 +1,109 @@
-//! SQLite persistence layer.
-//!
-//! Provides CRUD operations for users, tasks, logs, timers, and timeline entries.
+use std::{error::Error, io::Error, str::FromStr};
 
 use models::{PtimerSession, SlogRecord, Task, TimelineEntry, User};
-use sqlx::sqlite::{SqlitePool, SqliteRow};
+use sqlx::{
+    Error,
+    sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions, SqliteRow},
+};
 
 /// Thin wrapper around a `SqlitePool`. All persistence lives here.
 #[derive(Debug, Clone)]
-/// Database handle wrapping a SQLite connection pool.
 pub struct Database {
     pub pool: SqlitePool,
 }
 
 impl Database {
-    // HINT: `SqlitePool::connect(url).await?`
+    /// Open a SQLite connection pool.
     pub async fn connect(url: &str) -> Result<Self, sqlx::Error> {
-        todo!("open the pool")
+        let db_handler: SqliteConnectOptions =
+            SqliteConnectOptions::from_str(&url)?.create_if_missing(true);
+        let pool = SqlitePool::connect_with(db_handler).await?;
+        Ok(Self { pool })
     }
 
-    // HINT: use SqlitePoolOptions with max_connections(1) and "sqlite::memory:".
+    /// Open a single-connection in-memory pool for tests.
     pub async fn in_memory() -> Result<Self, sqlx::Error> {
-        todo!("open a single-connection in-memory pool for tests")
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await?;
+        Ok(Self { pool })
     }
 
-    // HINT: run CREATE TABLE IF NOT EXISTS for users, tasks, slog_records,
-    // ptimer_sessions and timeline_entries.
+    /// Create the application schema.
     pub async fn init(&self) -> Result<(), sqlx::Error> {
-        todo!("create the schema")
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                status INTEGER NOT NULL DEFAULT 1
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS tasks (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                due_at TEXT,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS slog_records (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                task_id TEXT,
+                message TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS ptimer_sessions (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                task_id TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                ended_at TEXT
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS timeline_entries (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                task_id TEXT NOT NULL,
+                starts_at TEXT NOT NULL,
+                ends_at TEXT
+            )
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        Ok(())
     }
 
     pub async fn create_user(&self, user: &User) -> Result<User, sqlx::Error> {
@@ -80,7 +157,11 @@ impl Database {
         todo!("SELECT logs for user_id then map_log")
     }
 
-    pub async fn start_timer(&self, user_id: &str, task_id: &str) -> Result<PtimerSession, sqlx::Error> {
+    pub async fn start_timer(
+        &self,
+        user_id: &str,
+        task_id: &str,
+    ) -> Result<PtimerSession, sqlx::Error> {
         todo!("INSERT a session with ended_at = NULL")
     }
 

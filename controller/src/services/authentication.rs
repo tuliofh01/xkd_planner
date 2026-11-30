@@ -12,7 +12,7 @@ pub struct Authentication {
 impl Authentication {
     /// Creates an authentication service backed by a database.
     pub fn new(db: Database) -> Self {
-        todo!("store db")
+        Database::init(&Database);
     }
 
     // HINT: validate input, reject duplicates, hash the password, INSERT, return redacted user.
