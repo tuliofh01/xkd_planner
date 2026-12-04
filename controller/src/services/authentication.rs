@@ -11,8 +11,11 @@ pub struct Authentication {
 
 impl Authentication {
     /// Creates an authentication service backed by a database.
+    ///
+    /// The schema is already initialised by `AppServices::new` before this
+    /// is called, so there is nothing async to do here.
     pub fn new(db: Database) -> Self {
-        Database::init(&Database);
+        Self { db }
     }
 
     // HINT: validate input, reject duplicates, hash the password, INSERT, return redacted user.

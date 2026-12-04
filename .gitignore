@@ -16,6 +16,9 @@ view/desktop/gen/schemas/
 *.db
 *.db-shm
 *.db-wal
+misc/db/*.db
+misc/db/*.db-shm
+misc/db/*.db-wal
 logs/
 
 # OS / editor

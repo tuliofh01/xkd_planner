@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use crate::services::database::Database;
 use models::Task;
 
@@ -5,7 +7,7 @@ use models::Task;
 // The View layer should never call `Database` directly.
 
 pub async fn list(db: &Database, user_id: &str) -> Result<Vec<Task>, sqlx::Error> {
-    todo!("delegate to db.list_tasks(user_id)")
+    db.list_tasks(user_id).await
 }
 
 pub async fn create(
@@ -13,13 +15,14 @@ pub async fn create(
     user_id: &str,
     title: &str,
     description: &str,
-    due_at: Option<&str>,
+    deadline: Duration,
 ) -> Result<Task, sqlx::Error> {
-    todo!("delegate to db.create_task(...)")
+    // The database service builds the task, saves it, then returns it.
+    db.create_task(user_id, title, description, deadline).await
 }
 
 pub async fn complete(db: &Database, id: &str) -> Result<Option<Task>, sqlx::Error> {
-    todo!("delegate to db.complete_task(id), then log the change")
+    db.complete_task(id).await
 }
 
 pub async fn remove(db: &Database, id: &str) -> Result<(), sqlx::Error> {

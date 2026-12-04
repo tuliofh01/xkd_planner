@@ -42,7 +42,16 @@ async fn create_task(
     _description: String,
     _due_at: Option<String>,
 ) -> Result<Task, String> {
-    todo!("daily_ctrl::create(&state.db, &user_id, &title, &description, due_at.as_deref())")
+    // The UI sends a deadline as milliseconds text; convert it to a Duration.
+    let deadline_millis: u64 = match _due_at {
+        Some(text) => text.parse().unwrap_or(0),
+        None => 0,
+    };
+    let deadline = std::time::Duration::from_millis(deadline_millis);
+
+    controllers::controllers::daily_ctrl::create(&_state.db, &_user_id, &_title, &_description, deadline)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -123,10 +132,10 @@ async fn list_timeline(
 /// Runs the Tauri application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let services = tauri::async_runtime::block_on(
-        AppServices::new("sqlite:xkdplanner.db"),
-    )
-    .expect("failed to initialise application services");
+    // Read the DB path from misc/asset_list.json, connect, and create tables.
+    let services =
+        tauri::async_runtime::block_on(AppServices::new())
+            .expect("failed to initialise application services");
 
     tauri::Builder::default()
         .manage(services)

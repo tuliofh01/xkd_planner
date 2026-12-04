@@ -18,7 +18,13 @@
 
 ## Current status
 
-The project is a skeleton MVC desktop app. Rust, Tauri, and React/TypeScript files compile, but command bodies are still `todo!()` and will panic until implemented. Layout is Option C:
+The project is a skeleton MVC desktop app. Most command bodies are still `todo!()` and will panic until implemented. The task-creation path is wired end-to-end:
+
+- `model::Task::new(...)` is a pure constructor (builds the record; no DB I/O).
+- `controller::Database::create_task(...)` builds the task, persists it to SQLite (upsert), then returns it.
+- The SQLite path is read from `misc/asset_list.json` (`db_path`, resolved relative to the workspace root). Missing DB folders are created automatically; the DB file is created if missing.
+
+Layout is Option C:
 
 ```text
 xkdPlanner/
@@ -48,6 +54,20 @@ cargo clippy --workspace --all-targets -- -D warnings
 ./scripts/build_app.sh
 ./scripts/run_app.sh
 ```
+
+## Database config
+
+The desktop app resolves its SQLite database from `misc/asset_list.json`:
+
+```json
+{
+  "db_path": "misc/db/database.db"
+}
+```
+
+- `db_path` is relative to the workspace root.
+- The controller creates missing parent folders and opens SQLite with `create_if_missing(true)`.
+- Local DB files under `misc/db/*.db*` are git-ignored.
 
 ## Development
 

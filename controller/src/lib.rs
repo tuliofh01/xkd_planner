@@ -26,13 +26,29 @@ pub struct AppServices {
 
 impl AppServices {
     // HINT: Database::connect(url), db.init(), then Authentication::new(db.clone()).
-    /// Connects to the database, initializes schema, and builds services.
-    pub async fn new(url: &str) -> Result<Self, sqlx::Error> {
-        todo!("connect and initialise the database")
+    /// Connects to the database (path from `misc/asset_list.json`), initializes
+    /// the schema, and builds the services.
+    pub async fn new() -> Result<Self, sqlx::Error> {
+        let url = services::database::resolve_database_url();
+        Self::new_with_url(&url).await
+    }
+
+    /// Same as `new`, but with an explicit database URL (used by tests).
+    pub async fn new_with_url(url: &str) -> Result<Self, sqlx::Error> {
+        let db = Database::connect(url).await?;
+        db.init().await?;
+
+        Ok(Self {
+            auth: Authentication::new(db.clone()),
+            db,
+        })
     }
 
     /// Builds services from an existing database handle.
     pub fn from(db: Database) -> Self {
-        todo!("build Authentication from a clone of db")
+        Self {
+            auth: Authentication::new(db.clone()),
+            db,
+        }
     }
 }
